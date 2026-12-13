@@ -1,0 +1,17 @@
+
+# Data processing
+pandas
+numpy
+openpyxl
+
+# Machine Learning
+scikit-learn
+joblib
+
+# API for ML services
+fastapi
+uvicorn[standard]
+
+# Visualization and evaluation
+matplotlib
+seaborn
