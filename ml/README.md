@@ -9,7 +9,7 @@
 
 ## M2 : détection d'anomalies
 - 4 règles (heure, doublon, bénéficiaire inconnu, montant aberrant) appliquées entreprise par entreprise.
-- Résultat : rappel 0,909, précision 0,952, 816 alertes pour 855 anomalies injectées (objectif de rappel : 0,70).
+- Résultat : rappel 0,899, précision 0,875, 879 alertes pour 855 anomalies injectées (objectif de rappel : 0,70). Le montant est comparé aux autres opérations du même type (catégorie + deux premiers mots du libellé), pour ne pas dépendre de la colonne sous_categorie, absente d'un fichier importé.
 - Isolation Forest (comparaison) : rappel 0,615 sur les montants aberrants, précision 0,251. Moins bon que la règle d'écart de montant.
 - Gravité (Faible, Moyenne, Élevée) : bonne dans 79,4 % des cas.
 - Fichier : anomalies.py (fonctions detecter_anomalies et detecter_toutes).

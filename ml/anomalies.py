@@ -27,9 +27,10 @@ def detecter_anomalies(tx):
         & (montant_abs > SEUIL_BENEF)
     )
 
+    groupe = tx["categorie"] + " | " + tx["libelle"].str.split().str[:2].str.join(" ")
     log_m = np.log1p(montant_abs)
-    med = log_m.groupby(tx["sous_categorie"]).transform("median")
-    mad = (log_m - med).abs().groupby(tx["sous_categorie"]).transform("median")
+    med = log_m.groupby(groupe).transform("median")
+    mad = (log_m - med).abs().groupby(groupe).transform("median")
     z = (log_m - med) / (mad + 0.01)
     r_montant = z > SEUIL_Z
 
