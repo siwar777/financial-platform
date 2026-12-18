@@ -3,7 +3,7 @@ import joblib
 import pandas as pd
 
 _CHEMIN = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "models", "classification_depenses.joblib"
+    os.path.dirname(os.path.abspath(__file__)), "classification_depenses.joblib"
 )
 _modele = None
 

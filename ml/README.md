@@ -17,3 +17,8 @@
 ## Limites
 - Données fictives générées avec des modèles fixes : les scores parfaits sont trop optimistes pour de vraies données.
 - Les seuils des règles et de la gravité ont été choisis sur les mêmes données que l'évaluation.
+
+## Organisation
+- classification/ : classification.py (M4), mod�le .joblib, notebooks 01 et 02
+- anomaly_detection/ : anomalies.py (M2), notebook 03
+- Les notebooks ont �t� �crits avant le rangement dans ces dossiers : leurs chemins relatifs (../) ne sont plus � jour, seuls les fichiers .py font foi.
