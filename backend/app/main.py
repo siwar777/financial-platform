@@ -1,10 +1,12 @@
 from fastapi import Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+from app.routers import auth
 
 from app.core.database import get_db
 
 app = FastAPI(title="Financial Platform API", version="0.1.0")
+app.include_router(auth.router)
 
 
 @app.get("/health")
