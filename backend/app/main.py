@@ -2,7 +2,7 @@ from fastapi import Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from app.routers import auth
-
+from app.routers import accounts
 from app.core.database import get_db
 
 app = FastAPI(title="Financial Platform API", version="0.1.0")
@@ -19,3 +19,5 @@ def health(db: Session = Depends(get_db)):
 def count_companies(db: Session = Depends(get_db)):
     n = db.execute(text("SELECT COUNT(*) FROM core.entreprises")).scalar()
     return {"companies": n}
+
+app.include_router(accounts.router)

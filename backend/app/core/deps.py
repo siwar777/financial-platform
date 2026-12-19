@@ -1,9 +1,8 @@
 from dataclasses import dataclass
-
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-
+from app.core import roles
 from app.core.security import decode_token
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
@@ -39,3 +38,16 @@ def require_role(*allowed_roles: str):
         return user
 
     return checker
+
+
+
+
+def get_tenant_user(
+    user: CurrentUser = Depends(
+        require_role(roles.COMPANY_ADMIN, roles.FINANCE_MANAGER, roles.ACCOUNTANT)
+    ),
+) -> CurrentUser:
+    # The platform admin is excluded above, and a user must belong to a company
+    if user.tenant_id is None:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+    return user
