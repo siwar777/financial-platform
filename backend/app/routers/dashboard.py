@@ -52,7 +52,7 @@ def summary(
             "WITH last_tx AS ("
             "  SELECT DISTINCT ON (compte_id) compte_id, solde_apres_operation_tnd AS solde "
             "  FROM core.transactions WHERE tenant_id = :tenant_id "
-            "  ORDER BY compte_id, date_operation DESC, heure_operation DESC, transaction_id DESC"
+            "  ORDER BY compte_id, date_operation DESC, transaction_id DESC"
             ") "
             "SELECT c.compte_id, c.intitule, c.banque, "
             "       COALESCE(l.solde, c.solde_initial) AS solde "

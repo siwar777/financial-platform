@@ -77,3 +77,8 @@ def get_company_admin(
     db: Session = Depends(get_db),
 ) -> CurrentUser:
     return _ensure_active_tenant_user(user, db)
+def get_account_manager(
+    user: CurrentUser = Depends(require_role(roles.COMPANY_ADMIN, roles.FINANCE_MANAGER)),
+    db: Session = Depends(get_db),
+) -> CurrentUser:
+    return _ensure_active_tenant_user(user, db)
