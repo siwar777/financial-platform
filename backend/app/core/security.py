@@ -31,3 +31,12 @@ def create_access_token(user_id: int, tenant_id: int | None, role: str) -> str:
 
 def decode_token(token: str) -> dict:
     return jwt.decode(token, settings.JWT_SECRET, algorithms=[settings.JWT_ALGORITHM])
+
+def check_password_strength(password: str) -> str:
+    if len(password) < 8:
+        raise ValueError("Password must be at least 8 characters")
+    if len(password.encode()) > 72:
+        raise ValueError("Password is too long (72 bytes maximum)")
+    if not any(c.isalpha() for c in password) or not any(c.isdigit() for c in password):
+        raise ValueError("Password must contain at least one letter and one digit")
+    return password
