@@ -4,6 +4,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from app.core.rate_limit import rate_limit
 
 from app.core import roles
 from app.core.audit import log_event
@@ -19,7 +20,7 @@ from app.core.security import (
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/login")
+@router.post("/login", dependencies=[Depends(rate_limit("login", 10, 60))])
 def login(
     request: Request,
     form: OAuth2PasswordRequestForm = Depends(),
@@ -104,7 +105,8 @@ class CompanyRegistration(BaseModel):
         return check_password_strength(v)
 
 
-@router.post("/register-company", status_code=status.HTTP_201_CREATED)
+@router.post("/register-company", status_code=status.HTTP_201_CREATED,
+             dependencies=[Depends(rate_limit("register", 5, 3600))])
 def register_company(
     body: CompanyRegistration,
     request: Request,

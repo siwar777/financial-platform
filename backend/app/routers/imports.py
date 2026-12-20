@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.deps import CurrentUser, get_tenant_user
 from app.core.audit import log_event
+from app.core.rate_limit import rate_limit
 from app.services.csv_import import MAX_BYTES, ImportFormatError, parse_csv
 
 router = APIRouter(prefix="/imports", tags=["imports"])
@@ -101,7 +102,7 @@ def check_against_database(db: Session, tenant_id: int, account, valid_rows: lis
     return start_balance
 
 
-@router.post("/transactions")
+@router.post("/transactions", dependencies=[Depends(rate_limit("import", 20, 600))])
 def import_transactions(
     request: Request,
     account_id: int = Query(..., ge=1),

@@ -5,6 +5,9 @@ from sqlalchemy import text
 from app.core import roles
 from app.core.database import SessionLocal
 from app.main import app
+from app.core.config import settings
+
+settings.RATE_LIMIT_ENABLED = False
 
 PASSWORD = "Test1234!"  # set for every user on the local test database
 
