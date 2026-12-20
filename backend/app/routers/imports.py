@@ -1,12 +1,13 @@
 from datetime import time
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, Response, UploadFile
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import CurrentUser, get_tenant_user
+from app.core.audit import log_event
 from app.services.csv_import import MAX_BYTES, ImportFormatError, parse_csv
 
 router = APIRouter(prefix="/imports", tags=["imports"])
@@ -102,6 +103,7 @@ def check_against_database(db: Session, tenant_id: int, account, valid_rows: lis
 
 @router.post("/transactions")
 def import_transactions(
+    request: Request,
     account_id: int = Query(..., ge=1),
     dry_run: bool = Query(True, description="true = only check the file, nothing is written"),
     file: UploadFile = File(...),
@@ -163,6 +165,11 @@ def import_transactions(
                 }
             )
         db.execute(text(INSERT_SQL), payload)
+        log_event(db, "transactions_imported", request=request, tenant_id=user.tenant_id,
+                  user_id=user.user_id,
+                  details={"account_id": account_id, "file": file.filename,
+                           "imported": len(payload),
+                           "rejected": sum(1 for r in rows if r.errors)})
         db.commit()
         imported = len(payload)
     else:

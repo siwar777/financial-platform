@@ -1,6 +1,6 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -10,6 +10,7 @@ from app.core import roles
 from app.core.database import get_db
 from app.core.deps import CurrentUser, get_company_admin
 from app.core.security import check_password_strength, hash_password
+from app.core.audit import log_event
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -65,6 +66,7 @@ def list_users(
 @router.post("", status_code=201)
 def create_user(
     body: UserCreate,
+    request: Request,
     user: CurrentUser = Depends(get_company_admin),
     db: Session = Depends(get_db),
 ):
@@ -96,6 +98,9 @@ def create_user(
                 },
             ).mappings().one()
         )
+        log_event(db, "user_created", request=request, tenant_id=user.tenant_id,
+                  user_id=user.user_id,
+                  details={"target_email": body.email, "role": body.role})
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -107,6 +112,7 @@ def create_user(
 def update_user(
     user_id: int,
     body: UserUpdate,
+    request: Request,
     user: CurrentUser = Depends(get_company_admin),
     db: Session = Depends(get_db),
 ):
@@ -159,5 +165,8 @@ def update_user(
             params,
         ).mappings().one()
     )
+    log_event(db, "user_updated", request=request, tenant_id=user.tenant_id,
+              user_id=user.user_id,
+              details={"target_user_id": user_id, "changed": sorted(data)})
     db.commit()
     return updated

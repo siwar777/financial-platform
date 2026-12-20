@@ -8,6 +8,7 @@ from app.routers import transactions
 from app.routers import dashboard
 from app.routers import admin, users
 from app.routers import imports
+from app.routers import audit
 
 app = FastAPI(title="Financial Platform API", version="0.1.0")
 app.include_router(auth.router)
@@ -30,3 +31,4 @@ app.include_router(dashboard.router)
 app.include_router(users.router)
 app.include_router(admin.router)
 app.include_router(imports.router)
+app.include_router(audit.router)

@@ -1,6 +1,6 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core import roles
 from app.core.database import get_db
 from app.core.deps import CurrentUser, require_role
+from app.core.audit import log_event
 
 router = APIRouter(prefix="/admin", tags=["platform admin"])
 
@@ -39,6 +40,7 @@ def list_companies(
 def set_company_status(
     tenant_id: int,
     body: CompanyStatus,
+    request: Request,
     user: CurrentUser = Depends(platform_admin),
     db: Session = Depends(get_db),
 ):
@@ -53,5 +55,7 @@ def set_company_status(
         db.rollback()
         raise HTTPException(status_code=404, detail="Company not found")
     result = dict(row)
+    log_event(db, "company_status_changed", request=request, tenant_id=tenant_id,
+              user_id=user.user_id, details={"statut": body.statut})
     db.commit()
     return result

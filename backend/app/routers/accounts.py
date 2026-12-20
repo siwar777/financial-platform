@@ -1,13 +1,14 @@
 from datetime import date
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.deps import CurrentUser, get_account_manager, get_tenant_user
+from app.core.audit import log_event
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
 
@@ -46,6 +47,7 @@ def list_accounts(
 @router.post("", status_code=201)
 def create_account(
     body: AccountCreate,
+    request: Request,
     user: CurrentUser = Depends(get_account_manager),
     db: Session = Depends(get_db),
 ):
@@ -72,5 +74,8 @@ def create_account(
             },
         ).mappings().one()
     )
+    log_event(db, "account_created", request=request, tenant_id=user.tenant_id,
+              user_id=user.user_id,
+              details={"compte_id": created["compte_id"], "intitule": created["intitule"]})
     db.commit()
     return created
