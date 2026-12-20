@@ -5,6 +5,7 @@ from app.routers import auth
 from app.routers import accounts
 from app.core.database import get_db
 from app.routers import transactions
+from app.routers import dashboard
 
 app = FastAPI(title="Financial Platform API", version="0.1.0")
 app.include_router(auth.router)
@@ -23,3 +24,4 @@ def count_companies(db: Session = Depends(get_db)):
 
 app.include_router(accounts.router)
 app.include_router(transactions.router)
+app.include_router(dashboard.router)
