@@ -1,0 +1,70 @@
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600&display=swap');
+
+:root { --surface: #fff; --texte: #001845; --accent: #0466c8; --gris: #5c677d; --bord: #dfe2e9; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #f3f5f9; color: var(--texte); font-family: 'Sora', 'Segoe UI', sans-serif; font-size: 15px; }
+h1 { margin: 0 0 24px; font-size: 1.9rem; }
+h2 { margin: 0 0 16px; font-size: 1.1rem; }
+input, select, button { font: inherit; padding: 10px 14px; border: 1px solid var(--bord); border-radius: 10px; background: var(--surface); color: inherit; }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid #0466c866; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .4; cursor: default; }
+.principal { background: linear-gradient(90deg, #0466c8, #023e7d); color: #fff; border: 0; font-weight: 600; }
+input[type='file'] { width: 100%; padding: 32px 20px; border: 2px dashed #979dac; cursor: pointer; }
+input::file-selector-button { font: inherit; margin-right: 16px; padding: 8px 16px; border: 0; border-radius: 8px; background: #002855; color: #fff; cursor: pointer; }
+
+/* Menu latéral */
+.menu { position: fixed; inset: 0 auto 0 0; width: 230px; display: flex; flex-direction: column; gap: 6px; padding: 24px 16px;
+  background: linear-gradient(170deg, #023e7d, #002855 45%, #001233); }
+.menu a { padding: 12px 14px; border-radius: 10px; color: #c5c9d3; text-decoration: none; }
+.menu a:hover { background: #ffffff14; color: #fff; }
+.menu a.active { background: var(--accent); color: #fff; font-weight: 600; }
+.menu-sortie { margin-top: 0; background: transparent; color: #fff; border-color: #5c677d; }
+.page { max-width: 1280px; margin-left: 230px; padding: 32px; }
+
+/* Cartes et blocs */
+.cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.carte, .bloc { background: var(--surface); border-radius: 16px; padding: 22px; box-shadow: 0 8px 24px #0018450f; }
+.bloc { margin-bottom: 16px; }
+.carte span { color: var(--gris); font-size: .85rem; }
+.carte strong { display: block; margin-top: 10px; font-size: 1.55rem; }
+.carte:first-child { background: radial-gradient(circle at 90% 0, #0466c8, #002855 75%); color: #fff; }
+.carte:first-child span { color: #d3d6de; }
+
+/* Filtres et tableaux */
+.filtres { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+.table { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 14px 10px; text-align: left; border-bottom: 1px solid var(--bord); }
+th { color: var(--gris); font-size: .8rem; font-weight: 600; }
+tbody tr:hover { background: #0466c80d; }
+tbody tr:last-child td { border-bottom: 0; }
+.droite { text-align: right; white-space: nowrap; }
+.positif { color: var(--accent); font-weight: 600; }
+.negatif, .erreur { color: #b3261e; }
+
+@media (max-width: 800px) {
+  .menu { position: static; width: auto; flex-direction: row; flex-wrap: wrap; padding: 12px; }
+  .menu-sortie { margin: 0 0 0 auto; }
+  .page { margin-left: 0; padding: 16px; }
+}
+
+/* Gravité des anomalies */
+.badge { padding: 4px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600; }
+.haute { background: #fde2e0; color: #8c1d18; }
+.moyenne { background: #fdefd6; color: #7a4b00; }
+.faible { background: #e3e7ee; color: #33415c; }
+
+/* Assistant */
+.chat { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; height: 55vh; overflow-y: auto; }
+.bulle { max-width: 75%; padding: 12px 16px; border-radius: 16px; background: #eef0f5; }
+.bulle.moi { align-self: flex-end; background: var(--accent); color: #fff; }
+.bulle small { display: block; margin-top: 8px; color: var(--gris); }
+.saisie { display: flex; gap: 8px; }
+.saisie input { flex: 1; min-width: 0; }
+.bulle-graphique { width: min(420px, 60vw); margin-top: 12px; }
+.chat > * { flex-shrink: 0; }
+
+.menu-role { margin-top: auto; color: #979dac; }
+.menu-role + .menu-sortie { margin-top: 12px; }

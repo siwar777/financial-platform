@@ -1,0 +1,32 @@
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600&display=swap');
+
+.auth { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; font-family: 'Sora', 'Segoe UI', sans-serif; }
+.auth-visuel { display: flex; flex-direction: column; justify-content: center; gap: 32px; padding: 48px; color: #fff;
+  background: radial-gradient(circle at 80% 15%, #0466c8, transparent 55%), linear-gradient(160deg, #023e7d, #002855 45%, #001233); }
+.auth-accroche { margin: 0; max-width: 12ch; font-size: clamp(2rem, 4vw, 3.4rem); font-weight: 600; line-height: 1.15; }
+.auth-visuel svg { width: 100%; overflow: visible; fill: none; stroke-width: 4; stroke-linecap: round; }
+.passe { stroke: #fff; stroke-dasharray: 1; animation: tracer 1.6s ease-out; }
+.prevision { stroke: #979dac; stroke-dasharray: 4 12; }
+.auth-visuel circle { fill: #0466c8; stroke: #fff; }
+.auth-axe { display: flex; justify-content: space-between; padding-left: 45%; color: #979dac; font-size: .8rem; }
+@keyframes tracer { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+.auth-panneau { display: grid; place-items: center; padding: 32px 20px; background: #fff; color: #33415c; }
+.auth-boite { width: min(100%, 380px); }
+.auth-boite h1 { margin: 0; color: #001845; }
+.auth-boite a { color: #0466c8; font-weight: 600; }
+.auth-boite form { display: flex; flex-direction: column; gap: 16px; margin: 24px 0; }
+.champ { display: flex; flex-direction: column; gap: 6px; font-size: .85rem; }
+.champ input { padding: 12px 14px; border: 1px solid #979dac; border-radius: 10px; }
+.champ input:focus { outline: 3px solid rgba(4,102,200,.25); border-color: #0466c8; }
+.auth-bouton { padding: 13px; border: 0; border-radius: 10px; color: #fff; font-weight: 600; background: linear-gradient(90deg, #0466c8, #023e7d); }
+.auth-bouton:hover { background: #002855; }
+.auth-erreur { margin: 0; color: #b3261e; }
+
+@media (max-width: 800px) {
+  .auth { grid-template-columns: 1fr; }
+  .auth-visuel { padding: 24px; gap: 16px; }
+  .auth-visuel svg, .auth-axe { display: none; }
+  .auth-accroche { max-width: none; font-size: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .passe { animation: none; } }
