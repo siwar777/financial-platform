@@ -8,6 +8,7 @@ from app.core.database import get_db
 from app.routers import (
     accounts,
     admin,
+    assistant,
     audit,
     auth,
     dashboard,
@@ -62,3 +63,4 @@ app.include_router(users.router)
 app.include_router(admin.router)
 app.include_router(imports.router)
 app.include_router(audit.router)
+app.include_router(assistant.router)

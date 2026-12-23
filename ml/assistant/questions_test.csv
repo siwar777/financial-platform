@@ -1,0 +1,21 @@
+question,intent,period
+Quel est le total de nos dépenses ce mois-ci ?,expenses,this_month
+What are our total expenses this month?,expenses,this_month
+Combien avons-nous dépensé le mois dernier ?,expenses,last_month
+Quels sont nos revenus cette année ?,revenue,this_year
+What was our revenue last month?,revenue,last_month
+Quel est notre solde actuel ?,balance,this_month
+What is our current balance?,balance,this_month
+Dépenses par catégorie ce mois,by_category,this_month
+Show expenses by category this year,by_category,this_year
+Quelles dépenses ont le plus augmenté ?,top_increases,this_month
+Which expenses increased the most?,top_increases,this_month
+Existe-t-il des transactions inhabituelles ?,anomalies,this_month
+Are there any suspicious transactions this year?,anomalies,this_year
+Quelles sont nos plus grosses dépenses ?,top_expenses,this_month
+Comment évoluera notre trésorerie dans les trois prochains mois ?,forecast,this_month
+Raconte-moi une blague,off_topic,this_month
+Combien on a payé en salaires ?,expenses,this_month
+Est-ce que l'argent rentre bien en ce moment ?,revenue,this_month
+How much money is left in our accounts?,balance,this_month
+Où part notre argent ?,by_category,this_month
