@@ -72,3 +72,29 @@ def test_category_filter_and_empty_anomalies(client, auth_headers):
     answer = ask(client, headers, f"Total des dépenses {category} depuis le début").json()["answer"]
     assert f"({category.rstrip('sS')}".lower() in answer.lower()
     assert ask(client, headers, "Des anomalies ce mois ?").status_code == 200
+
+
+def test_rag_uses_only_own_company(client, auth_headers, monkeypatch):
+    from app.assistant.rag import build_documents
+
+    monkeypatch.delenv("LLM_URL", raising=False)
+    monkeypatch.delenv("EMBED_URL", raising=False)
+    r = ask(client, manager(auth_headers, 1), "Résume notre situation").json()
+    assert r["intent"] == "explain" and r["source"].startswith("documents")
+    with SessionLocal() as db:
+        own = [d["text"] for d in build_documents(db, 1)]
+        other = [d["text"] for d in build_documents(db, 2)]
+    assert any(t in r["answer"] for t in own)
+    assert not any(t in r["answer"] for t in other if t not in own and t.startswith("Synthèse"))
+
+
+def test_rag_rejects_invented_amounts(client, auth_headers, monkeypatch):
+    class Fake:
+        def raise_for_status(self): pass
+        def json(self): return {"choices": [{"message": {"content": "Total : 123 456.789 TND"}}]}
+
+    monkeypatch.setenv("LLM_URL", "http://fake")
+    monkeypatch.delenv("EMBED_URL", raising=False)
+    monkeypatch.setattr("app.assistant.rag.httpx.post", lambda *a, **k: Fake())
+    answer = ask(client, manager(auth_headers, 1), "Explique nos dépenses").json()["answer"]
+    assert "123 456.789" not in answer
