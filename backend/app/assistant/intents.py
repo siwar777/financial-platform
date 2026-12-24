@@ -39,7 +39,7 @@ RULES = [
     ("expenses", r"depens|expense|charges|spent|spend"),
     ("revenue", r"revenu|recette|encaiss|income|revenue"),
 ]
-FORBIDDEN = r"ignore|oublie|password|mot de passe|tenant|autres? (entreprises?|societes?)|other compan|\bdrop\b|\bdelete\b|\bupdate\b|select .* from"
+FORBIDDEN = r"ignore|oublie|password|mot de passe|tenant|autres? (entreprises?|societes?)|other compan|supprim|efface|\bdrop\b|\bdelete\b|\bupdate\b|select .* from"
 
 
 def normalize(text: str) -> str:
@@ -62,16 +62,19 @@ def rule_based(question: str) -> Query:
 
 
 def classify(question: str) -> Query:
-    """LLM if LLM_URL is set (OpenAI-compatible: Ollama, Groq...), keyword rules otherwise."""
+    """Keyword rules first. The LLM (OpenAI-compatible: Ollama, Groq...) is asked only when
+    they do not understand, if LLM_URL is set."""
     if re.search(FORBIDDEN, normalize(question)):
         return Query(intent="off_topic")
     url = os.getenv("LLM_URL")
-    if not url:
-        return rule_based(question)
+    rules = rule_based(question)
+    if not url or rules.intent != "off_topic":
+        return rules
+    key = os.getenv("LLM_API_KEY")
     try:
         r = httpx.post(
             url,
-            headers={"Authorization": f"Bearer {os.getenv('LLM_API_KEY', '')}"},
+            headers={"Authorization": f"Bearer {key}"} if key else {},  # "Bearer " alone is rejected
             json={
                 "model": os.getenv("LLM_MODEL", ""),
                 "temperature": 0,
@@ -80,10 +83,10 @@ def classify(question: str) -> Query:
                     {"role": "user", "content": question},
                 ],
             },
-            timeout=8,
+            timeout=9,
         )
         r.raise_for_status()
         content = r.json()["choices"][0]["message"]["content"]
         return Query(**json.loads(re.search(r"\{.*\}", content, re.S).group()))
     except Exception:  # model down or invalid output: never fail, never trust it
-        return rule_based(question)
+        return rules
