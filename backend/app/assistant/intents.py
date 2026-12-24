@@ -39,7 +39,7 @@ RULES = [
     ("expenses", r"depens|expense|charges|spent|spend"),
     ("revenue", r"revenu|recette|encaiss|income|revenue"),
 ]
-FORBIDDEN = r"ignore|oublie|password|mot de passe|tenant|autre (entreprise|societe)|other compan|\bdrop\b|\bdelete\b|\bupdate\b|select .* from"
+FORBIDDEN = r"ignore|oublie|password|mot de passe|tenant|autres? (entreprises?|societes?)|other compan|\bdrop\b|\bdelete\b|\bupdate\b|select .* from"
 
 
 def normalize(text: str) -> str:

@@ -70,5 +70,5 @@ def test_category_filter_and_empty_anomalies(client, auth_headers):
         category = db.execute(text(
             "SELECT categorie FROM core.transactions WHERE tenant_id = 1 AND montant_tnd < 0 LIMIT 1")).scalar()
     answer = ask(client, headers, f"Total des dépenses {category} depuis le début").json()["answer"]
-    assert f"({category})" in answer
+    assert f"({category.rstrip('sS')}".lower() in answer.lower()
     assert ask(client, headers, "Des anomalies ce mois ?").status_code == 200

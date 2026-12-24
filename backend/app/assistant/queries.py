@@ -17,6 +17,13 @@ def money(x) -> str:
     return f"{float(x):,.3f} TND".replace(",", " ")
 
 
+def category_keys(name: str) -> list[str]:
+    """"Loyer et charges locatives" -> full name and "loyer" (generic first words are ignored)."""
+    full = normalize(name).rstrip("s")
+    first = normalize(name).split()[0].rstrip("s")
+    return [full] if first in ("charge", "frai", "autre", "achat", "divers") else [full, first]
+
+
 def period_bounds(period: str, last: date) -> tuple[date, date]:
     """Periods are relative to the company's LAST transaction (the dataset is historical)."""
     first = last.replace(day=1)
@@ -52,11 +59,16 @@ def run(db: Session, tenant_id: int, intent: str, period: str, fr: bool, questio
             "SELECT DISTINCT categorie FROM core.transactions "
             "WHERE tenant_id = :t AND categorie IS NOT NULL"), t).scalars().all()
         words = normalize(question)
-        category = next((c for c in categories
-                         if re.search(rf"\b{re.escape(normalize(c).rstrip('s'))}s?\b", words)), None)
+        # the data can spell one category in several ways: keep every variant
+        matched = [c for c in categories
+                   if any(re.search(rf"\b{re.escape(w)}s?\b", words) for w in category_keys(c))]
+        # display name: not all caps, longest, capitalised
+        category = max(matched, key=lambda c: (not c.isupper(), len(c), c[:1].isupper()), default=None)
         if category:
-            where += " AND categorie = :category"
-            p["category"] = category
+            category = category[0].upper() + category[1:]
+        if matched:
+            where += " AND categorie = ANY(:categories)"
+            p["categories"] = matched
         total = db.execute(text(
             f"SELECT COALESCE(SUM(abs(montant_tnd)), 0) FROM core.transactions "
             f"WHERE {where} AND montant_tnd {sign} 0"), p).scalar()
