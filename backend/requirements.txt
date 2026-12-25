@@ -11,3 +11,5 @@ pytest
 httpx
 pandas
 faiss-cpu
+scikit-learn==1.10.0
+joblib
