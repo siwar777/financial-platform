@@ -12,7 +12,7 @@ function TexteProgressif({ texte }) {
     const minuteur = setTimeout(() => setN(n + 2), 20);
     return () => clearTimeout(minuteur);
   }, [n, texte]);
-  return <span>{texte.slice(0, n)}</span>;
+  return <span style={{ whiteSpace: 'pre-line' }}>{texte.slice(0, n)}</span>;
 }
 
 export default function Assistant() {
