@@ -6,23 +6,38 @@ FENETRE_DOUBLON_JOURS = 5
 SEUIL_BENEF = 4000
 SEUIL_FAIBLE = 3000
 SEUIL_ELEVEE = 30000
+CAT_DIVERS = "Divers / Non class\u00e9"
 
 
 def detecter_anomalies(tx):
-    """Transactions d'UNE entreprise -> opérations suspectes avec raison et gravité."""
+    """Transactions d'UNE entreprise -> operations suspectes avec raison et gravite.
+
+    Colonnes necessaires : date_operation, libelle, montant_tnd, categorie
+    (categorie vient de classer_depenses si le fichier n'en a pas).
+    Colonnes optionnelles : heure_operation (sinon la regle de l'heure est ignoree),
+    transaction_id (sinon le numero de ligne est utilise).
+    """
+    if "categorie" not in tx.columns:
+        raise ValueError("Colonne 'categorie' manquante : appeler classer_depenses d'abord")
+
     tx = tx.copy().reset_index(drop=True)
+    if "transaction_id" not in tx.columns:
+        tx["transaction_id"] = tx.index
     tx["date_operation"] = pd.to_datetime(tx["date_operation"])
-    heure = tx["heure_operation"].astype(str).str[:2].astype(int)
     montant_abs = tx["montant_tnd"].abs()
 
-    r_heure = (heure < 7) | (heure >= 22)
+    if "heure_operation" in tx.columns:
+        heure = pd.to_numeric(tx["heure_operation"].astype(str).str[:2], errors="coerce")
+        r_heure = ((heure < 7) | (heure >= 22)).fillna(False)
+    else:
+        r_heure = pd.Series(False, index=tx.index)
 
     tri = tx.sort_values(["date_operation", "transaction_id"])
     ecart = tri.groupby(["libelle", "montant_tnd"])["date_operation"].diff().dt.days
     r_doublon = (ecart <= FENETRE_DOUBLON_JOURS).reindex(tx.index, fill_value=False)
 
     r_benef = (
-        (tx["categorie"] == "Divers / Non classé")
+        (tx["categorie"] == CAT_DIVERS)
         & tx["libelle"].str.startswith("VIR EMIS")
         & (montant_abs > SEUIL_BENEF)
     )
@@ -37,7 +52,7 @@ def detecter_anomalies(tx):
     regles = pd.DataFrame({
         "heure inhabituelle": r_heure,
         "doublon": r_doublon,
-        "bénéficiaire inconnu": r_benef,
+        "b\u00e9n\u00e9ficiaire inconnu": r_benef,
         "montant aberrant": r_montant,
     })
     alerte = regles.any(axis=1)
@@ -47,14 +62,14 @@ def detecter_anomalies(tx):
     m = montant_abs[alerte]
     res["gravite"] = np.select(
         [r_benef[alerte], m < SEUIL_FAIBLE, m < SEUIL_ELEVEE],
-        ["Élevée", "Faible", "Moyenne"],
-        default="Élevée",
+        ["\u00c9lev\u00e9e", "Faible", "Moyenne"],
+        default="\u00c9lev\u00e9e",
     )
     return res.reset_index(drop=True)
 
 
 def detecter_toutes(tx):
-    """Applique detecter_anomalies à chaque entreprise (tenant_id) séparément."""
+    """Applique detecter_anomalies a chaque entreprise (tenant_id) separement."""
     return pd.concat(
         [detecter_anomalies(g).assign(tenant_id=t) for t, g in tx.groupby("tenant_id")],
         ignore_index=True,
