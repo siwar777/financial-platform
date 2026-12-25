@@ -58,6 +58,8 @@ def detecter_anomalies(tx):
     alerte = regles.any(axis=1)
 
     res = tx.loc[alerte, ["transaction_id", "date_operation", "libelle", "montant_tnd"]].copy()
+    if res.empty:  # apply() on zero rows would return a DataFrame and crash
+        return res.assign(raison=[], gravite=[])
     res["raison"] = regles[alerte].apply(lambda l: ", ".join(l.index[l]), axis=1)
     m = montant_abs[alerte]
     res["gravite"] = np.select(

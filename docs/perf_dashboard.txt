@@ -1,0 +1,13 @@
+﻿Inserting 100,000 transactions...
+
+endpoint                                                        worst of 3
+/dashboard/summary                                                0.663 s  OK
+/dashboard/monthly                                                0.254 s  OK
+/dashboard/monthly?date_from=2025-06-01&date_to=2025-12-31        0.152 s  OK
+/dashboard/by-category?type=debit                                 0.217 s  OK
+/dashboard/by-category?type=credit                                0.174 s  OK
+/transactions?page=1&page_size=20                                 0.169 s  OK
+/transactions?search=operation&page_size=100                      0.286 s  OK
+/transactions?type=debit&amount_min=300&sort_by=amount            0.360 s  OK
+
+RESULT: PASSED with 100,000 transactions
