@@ -13,7 +13,7 @@ from app.core.database import SessionLocal  # noqa: E402
 ok = total = 0
 with SessionLocal() as db:
     for t in db.execute(text("SELECT DISTINCT tenant_id FROM core.transactions ORDER BY 1")).scalars().all():
-        rows = db.execute(text("SELECT date_operation, montant_tnd FROM core.transactions WHERE tenant_id = :t"), {"t": t}).all()
+        rows = db.execute(text("SELECT date_operation, montant_tnd FROM core.transactions WHERE tenant_id = :t AND date_operation <= CURRENT_DATE"), {"t": t}).all()
         last = max(r[0] for r in rows)
         month, prev_end = last.replace(day=1), last.replace(day=1) - timedelta(days=1)
         for period, start, end in [("this_month", month, last), ("last_month", prev_end.replace(day=1), prev_end),
