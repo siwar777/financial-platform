@@ -41,7 +41,9 @@ def run(db: Session, tenant_id: int, intent: str, period: str, fr: bool, questio
     """Returns (answer, source)."""
     t = {"t": tenant_id}
     last = db.execute(
-        text("SELECT MAX(date_operation) FROM core.transactions WHERE tenant_id = :t"), t
+        # dates in the future are data errors: they must not define "this month"
+        text("SELECT MAX(date_operation) FROM core.transactions "
+             "WHERE tenant_id = :t AND date_operation <= CURRENT_DATE"), t
     ).scalar()
     if last is None:
         return ("Aucune transaction disponible." if fr else "No transactions available."), None
@@ -83,7 +85,7 @@ def run(db: Session, tenant_id: int, intent: str, period: str, fr: bool, questio
             "SELECT COALESCE(SUM(COALESCE(l.solde, c.solde_initial)), 0) "
             "FROM core.comptes_bancaires c LEFT JOIN ("
             "  SELECT DISTINCT ON (compte_id) compte_id, solde_apres_operation_tnd AS solde "
-            "  FROM core.transactions WHERE tenant_id = :t "
+            "  FROM core.transactions WHERE tenant_id = :t AND date_operation <= CURRENT_DATE "
             "  ORDER BY compte_id, date_operation DESC, transaction_id DESC"
             ") l ON l.compte_id = c.compte_id WHERE c.tenant_id = :t"), t).scalar()
         msg = "Solde total au" if fr else "Total balance as of"

@@ -88,6 +88,8 @@ def classify(question: str) -> Query:
         )
         r.raise_for_status()
         content = r.json()["choices"][0]["message"]["content"]
-        return Query(**json.loads(re.search(r"\{.*\}", content, re.S).group()))
+        answer = Query(**json.loads(re.search(r"\{.*\}", content, re.S).group()))
+        # "explain" needs an explicit word (see RULES): the model used it for off-topic questions
+        return rules if answer.intent == "explain" else answer
     except Exception:  # model down or invalid output: never fail, never trust it
         return rules
