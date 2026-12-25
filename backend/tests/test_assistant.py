@@ -93,7 +93,7 @@ def test_rag_rejects_invented_amounts(client, auth_headers, monkeypatch):
         def raise_for_status(self): pass
         def json(self): return {"choices": [{"message": {"content": "Total : 123 456.789 TND"}}]}
 
-    monkeypatch.setenv("LLM_URL", "http://fake")
+    monkeypatch.setenv("LLM_URL", "http://fake"); monkeypatch.setenv("RAG_REWRITE", "1")
     monkeypatch.delenv("EMBED_URL", raising=False)
     monkeypatch.setattr("app.assistant.rag.httpx.post", lambda *a, **k: Fake())
     answer = ask(client, manager(auth_headers, 1), "Explique nos dépenses").json()["answer"]

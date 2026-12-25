@@ -79,7 +79,7 @@ def explain(db: Session, tenant_id: int, question: str, fr: bool) -> tuple[str, 
     found = retrieve(question, build_documents(db, tenant_id))
     context = "\n".join(f"[{d['id']}] {d['text']}" for d in found)
     source = "documents : " + ", ".join(d["id"] for d in found)
-    url = os.getenv("LLM_URL")
+    url = os.getenv("LLM_URL") if os.getenv("RAG_REWRITE") else None
     if url:
         key = os.getenv("LLM_API_KEY")
         try:
