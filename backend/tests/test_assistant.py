@@ -29,7 +29,7 @@ def test_total_expenses_matches_database(client, auth_headers, tenant):
     with SessionLocal() as db:
         expected = db.execute(text(
             "SELECT -SUM(montant_tnd) FROM core.transactions "
-            "WHERE tenant_id = :t AND montant_tnd < 0"), {"t": tenant}).scalar()
+            "WHERE tenant_id = :t AND montant_tnd < 0 AND date_operation <= CURRENT_DATE"), {"t": tenant}).scalar()
     r = ask(client, manager(auth_headers, tenant), "Total des dépenses depuis le début ?")
     assert f"{float(expected):,.3f}".replace(",", " ") in r.json()["answer"]
 
@@ -98,3 +98,10 @@ def test_rag_rejects_invented_amounts(client, auth_headers, monkeypatch):
     monkeypatch.setattr("app.assistant.rag.httpx.post", lambda *a, **k: Fake())
     answer = ask(client, manager(auth_headers, 1), "Explique nos dépenses").json()["answer"]
     assert "123 456.789" not in answer
+
+
+def test_future_dates_do_not_define_this_month(client, auth_headers):
+    with SessionLocal() as db:
+        today = db.execute(text("SELECT CURRENT_DATE")).scalar()
+    answer = ask(client, manager(auth_headers, 1), "Total des dépenses ce mois").json()["source"]
+    assert answer.split("→ ")[1].rstrip(")") <= str(today)
