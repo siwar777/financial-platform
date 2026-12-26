@@ -87,6 +87,8 @@ export const api = {
 
   anomalies: (params, signal) => request('/anomalies', { params, signal }),
 
+  forecast: (signal) => request('/forecast', { signal }),
+
   ask: (question) => request('/assistant/ask', { method: 'POST', json: { question } }),
 
   users: () => request('/users'),

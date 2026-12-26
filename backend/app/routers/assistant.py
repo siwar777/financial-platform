@@ -31,7 +31,13 @@ def ask(
     fr = not re.search(english, normalize(body.question))
     query = classify(body.question)
 
-    if query.intent == "off_topic":
+    if query.intent in ("greeting", "help"):
+        answer = ("Bonjour ! Je peux vous donner le solde, les dépenses, les recettes, un résumé du mois, "
+                  "les anomalies et la prévision à 30, 60 et 90 jours." if fr
+                  else "Hello! I can give you the balance, expenses, revenue, a monthly summary, "
+                       "anomalies and the 30, 60 and 90 day forecast.")
+        source = None
+    elif query.intent == "off_topic":
         answer = ("Je réponds uniquement aux questions sur les finances de votre entreprise." if fr
                   else "I only answer questions about your company's finances.")
         source = None

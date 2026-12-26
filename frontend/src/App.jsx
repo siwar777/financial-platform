@@ -8,7 +8,7 @@ import Transactions from './pages/Transactions';
 import Import from './pages/Import';
 import Accounts from './pages/Accounts';
 import Assistant from './pages/Assistant';
-import { Forecast } from './pages/Pending';
+import Forecast from './pages/Forecast';
 import Anomalies from './pages/Anomalies';
 import Users from './pages/Users';
 import Audit from './pages/Audit';

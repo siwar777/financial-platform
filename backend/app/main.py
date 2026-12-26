@@ -13,6 +13,7 @@ from app.routers import (
     audit,
     auth,
     dashboard,
+    forecast,
     imports,
     transactions,
     users,
@@ -66,3 +67,4 @@ app.include_router(imports.router)
 app.include_router(audit.router)
 app.include_router(assistant.router)
 app.include_router(anomalies.router)
+app.include_router(forecast.router)

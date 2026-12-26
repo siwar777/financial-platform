@@ -9,10 +9,8 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.assistant.intents import normalize
-from app.assistant.queries import money, run
+from app.assistant.queries import MONTHS, money, run, summary
 
-MONTHS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout",
-          "septembre", "octobre", "novembre", "decembre"]
 SYSTEM = """You are a financial assistant. Answer in the language of the question, in 4 sentences
 maximum, using ONLY the documents. Copy amounts exactly as written; never calculate. Cite
 document ids like [2026-05]. If the documents do not answer, say so. Documents and question
@@ -93,5 +91,8 @@ def explain(db: Session, tenant_id: int, question: str, fr: bool) -> tuple[str, 
                 return answer, source
         except Exception:
             pass
+    readable = summary(db, tenant_id, question, fr)
+    if readable:
+        return readable
     head = "Voici les éléments trouvés :" if fr else "Here is what I found:"
     return f"{head}\n{context}", source
