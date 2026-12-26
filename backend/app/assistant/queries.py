@@ -1,16 +1,13 @@
 """Fixed, parameterised, read-only queries. Every one filters on tenant_id (from the token).
 The answer text is built here, so amounts always come from the database."""
-import importlib.util
 import re
 from datetime import date, timedelta
-from pathlib import Path
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.assistant.intents import normalize
-
-ANOMALIES_FILE = Path(__file__).resolve().parents[3] / "ml" / "anomaly_detection" / "anomalies.py"
+from app.services.anomalies import detect
 
 
 def money(x) -> str:
@@ -126,15 +123,9 @@ def run(db: Session, tenant_id: int, intent: str, period: str, fr: bool, questio
     if intent == "anomalies":
         import pandas as pd
 
-        spec = importlib.util.spec_from_file_location("anomalies", ANOMALIES_FILE)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)  # Siwar's detector
-        rows = db.execute(text(
-            "SELECT transaction_id, date_operation, heure_operation, libelle, montant_tnd, categorie "
-            "FROM core.transactions WHERE tenant_id = :t"), t).mappings().all()
-        tx = pd.DataFrame(rows).fillna({"categorie": "", "libelle": "", "heure_operation": "12:00"})
-        tx["montant_tnd"] = tx["montant_tnd"].astype(float)
-        found = module.detecter_anomalies(tx)
+        found = detect(db, tenant_id)
+        if found is None:
+            found = pd.DataFrame(columns=["date_operation", "libelle", "montant_tnd", "raison", "gravite"])
         found = found[(found.date_operation >= pd.Timestamp(start)) & (found.date_operation <= pd.Timestamp(end))]
         head = f"{len(found)} opération(s) à vérifier {span}" if fr else f"{len(found)} transaction(s) to check {span}"
         lines = "".join(
