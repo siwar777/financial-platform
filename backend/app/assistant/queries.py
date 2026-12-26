@@ -1,16 +1,32 @@
 """Fixed, parameterised, read-only queries. Every one filters on tenant_id (from the token).
 The answer text is built here, so amounts always come from the database."""
-import importlib.util
 import re
 from datetime import date, timedelta
-from pathlib import Path
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.assistant.intents import normalize
+from app.services.anomalies import detect
+from app.services.forecast import forecast
 
-ANOMALIES_FILE = Path(__file__).resolve().parents[3] / "ml" / "anomaly_detection" / "anomalies.py"
+MONTHS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout",
+          "septembre", "octobre", "novembre", "decembre"]
+# "may" is left out: it is also an ordinary English word
+ENGLISH_MONTHS = ["january", "february", "march", "april", None, "june", "july", "august",
+                  "september", "october", "november", "december"]
+
+
+def named_month(question: str, last: date) -> tuple[date, date] | None:
+    """"en septembre", "March 2025" -> bounds of that month (latest one if no year)."""
+    words = normalize(question)
+    for number, names in enumerate(zip(MONTHS, ENGLISH_MONTHS), start=1):
+        if any(n and re.search(rf"\b{n}\b", words) for n in names):
+            year = re.search(r"\b20\d\d\b", words)
+            year = int(year.group()) if year else last.year - (number > last.month)
+            following = date(year + number // 12, number % 12 + 1, 1)
+            return date(year, number, 1), following - timedelta(days=1)
+    return None
 
 
 def money(x) -> str:
@@ -41,12 +57,14 @@ def run(db: Session, tenant_id: int, intent: str, period: str, fr: bool, questio
     """Returns (answer, source)."""
     t = {"t": tenant_id}
     last = db.execute(
-        text("SELECT MAX(date_operation) FROM core.transactions WHERE tenant_id = :t"), t
+        # dates in the future are data errors: they must not define "this month"
+        text("SELECT MAX(date_operation) FROM core.transactions "
+             "WHERE tenant_id = :t AND date_operation <= CURRENT_DATE"), t
     ).scalar()
     if last is None:
         return ("Aucune transaction disponible." if fr else "No transactions available."), None
     last = date.fromisoformat(str(last)[:10])
-    start, end = period_bounds(period, last)
+    start, end = named_month(question, last) or period_bounds(period, last)
     p = {**t, "start": start, "end": end}
     span = f"du {start} au {end}" if fr else f"from {start} to {end}"
     source = "core.transactions" + (f" ({start} → {end})")
@@ -83,7 +101,7 @@ def run(db: Session, tenant_id: int, intent: str, period: str, fr: bool, questio
             "SELECT COALESCE(SUM(COALESCE(l.solde, c.solde_initial)), 0) "
             "FROM core.comptes_bancaires c LEFT JOIN ("
             "  SELECT DISTINCT ON (compte_id) compte_id, solde_apres_operation_tnd AS solde "
-            "  FROM core.transactions WHERE tenant_id = :t "
+            "  FROM core.transactions WHERE tenant_id = :t AND date_operation <= CURRENT_DATE "
             "  ORDER BY compte_id, date_operation DESC, transaction_id DESC"
             ") l ON l.compte_id = c.compte_id WHERE c.tenant_id = :t"), t).scalar()
         msg = "Solde total au" if fr else "Total balance as of"
@@ -126,15 +144,9 @@ def run(db: Session, tenant_id: int, intent: str, period: str, fr: bool, questio
     if intent == "anomalies":
         import pandas as pd
 
-        spec = importlib.util.spec_from_file_location("anomalies", ANOMALIES_FILE)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)  # Siwar's detector
-        rows = db.execute(text(
-            "SELECT transaction_id, date_operation, heure_operation, libelle, montant_tnd, categorie "
-            "FROM core.transactions WHERE tenant_id = :t"), t).mappings().all()
-        tx = pd.DataFrame(rows).fillna({"categorie": "", "libelle": "", "heure_operation": "12:00"})
-        tx["montant_tnd"] = tx["montant_tnd"].astype(float)
-        found = module.detecter_anomalies(tx)
+        found = detect(db, tenant_id)
+        if found is None:
+            found = pd.DataFrame(columns=["date_operation", "libelle", "montant_tnd", "raison", "gravite"])
         found = found[(found.date_operation >= pd.Timestamp(start)) & (found.date_operation <= pd.Timestamp(end))]
         head = f"{len(found)} opération(s) à vérifier {span}" if fr else f"{len(found)} transaction(s) to check {span}"
         lines = "".join(
@@ -142,6 +154,81 @@ def run(db: Session, tenant_id: int, intent: str, period: str, fr: bool, questio
             for r in found.sort_values("date_operation", ascending=False).head(5).itertuples())
         return f"{head}.{lines}", "core.transactions + ml/anomaly_detection"
 
-    # forecast: the model results are not stored in the database yet
-    return ("La prévision de trésorerie n'est pas encore connectée à l'assistant." if fr
-            else "The cash-flow forecast is not connected to the assistant yet."), None
+    if intent == "forecast":
+        result = forecast(db, tenant_id)
+        if result is None:
+            return ("Il faut au moins 8 semaines d'opérations pour une prévision." if fr
+                    else "At least 8 weeks of transactions are needed for a forecast."), None
+        lines = "".join(
+            (f"\n- à {h['days']} jours ({h['date']}) : {money(h['balance'])} "
+             f"(entre {money(h['low'])} et {money(h['high'])})") if fr else
+            (f"\n- in {h['days']} days ({h['date']}): {money(h['balance'])} "
+             f"(between {money(h['low'])} and {money(h['high'])})")
+            for h in result["horizons"])
+        head = (f"Solde au {result['as_of']} : {money(result['balance'])}. Solde estimé :" if fr
+                else f"Balance as of {result['as_of']}: {money(result['balance'])}. Estimated balance:")
+        note = ("Estimation à partir des 8 dernières semaines." if fr
+                else "Estimate based on the last 8 weeks.")
+        return f"{head}{lines}\n{note}", "core.transactions (prévision)"
+
+    raise ValueError(f"unknown intent: {intent}")
+
+
+def summary(db: Session, tenant_id: int, question: str, fr: bool) -> tuple[str, str] | None:
+    """Readable overview of one month, compared with the month before. Amounts come from SQL."""
+    t = {"t": tenant_id}
+    last = db.execute(text("SELECT MAX(date_operation) FROM core.transactions "
+                           "WHERE tenant_id = :t AND date_operation <= CURRENT_DATE"), t).scalar()
+    if last is None:
+        return None
+    last_month = re.search(r"mois dernier|mois passe|last month", normalize(question))
+    start, end = named_month(question, last) or period_bounds(
+        "last_month" if last_month else "this_month", last)
+    previous = (start - timedelta(days=1)).replace(day=1)
+    rows = db.execute(text(
+        "SELECT date_operation >= :start AS current, COALESCE(categorie, 'Non classé') AS name, "
+        "COALESCE(SUM(montant_tnd) FILTER (WHERE montant_tnd > 0), 0) AS income, "
+        "COALESCE(-SUM(montant_tnd) FILTER (WHERE montant_tnd < 0), 0) AS spent "
+        "FROM core.transactions WHERE tenant_id = :t AND date_operation BETWEEN :previous AND :end "
+        "GROUP BY 1, 2"), {**t, "start": start, "previous": previous, "end": end}).all()
+    now = [r for r in rows if r.current]
+    before = {r.name: r.spent for r in rows if not r.current}
+    month = f"{start:%Y-%m}"
+    if not now:
+        return ((f"Aucune opération en {month}." if fr else f"No transactions in {month}."),
+                f"documents : {month}")
+
+    income, spent = sum(r.income for r in now), sum(r.spent for r in now)
+    old_income = sum(r.income for r in rows if not r.current)
+    old_spent = sum(before.values())
+
+    def change(new, old):
+        if not old:
+            return ""
+        pct = f"{(float(new) / float(old) - 1) * 100:+.0f} %"
+        return f" ({pct} par rapport à {previous:%Y-%m})" if fr else f" ({pct} vs {previous:%Y-%m})"
+
+    net = income - spent
+    top = [r for r in sorted(now, key=lambda r: r.spent, reverse=True)[:3] if r.spent]
+    out = [f"Situation {month}" if fr else f"Overview {month}",
+           f"- {'Recettes' if fr else 'Revenue'} : {money(income)}{change(income, old_income)}",
+           f"- {'Dépenses' if fr else 'Expenses'} : {money(spent)}{change(spent, old_spent)}",
+           f"- {'Flux net' if fr else 'Net flow'} : {money(net)}",
+           "", "Principales dépenses :" if fr else "Main expenses:"]
+    out += [f"- {r.name} : {money(r.spent)}" for r in top]
+
+    watch = []
+    if net < 0:
+        watch.append("Les dépenses dépassent les recettes." if fr else "Expenses exceed revenue.")
+    rises = sorted(((r.spent - before.get(r.name, 0), r.name) for r in now), reverse=True)[:2]
+    if before:
+        watch += [f"{'En hausse' if fr else 'Up'} : {name} (+{money(diff)})" for diff, name in rises if diff > 0]
+    found = detect(db, tenant_id)
+    if found is not None:
+        flagged = found[found.date_operation.dt.strftime("%Y-%m") == month]
+        if len(flagged):
+            watch.append(f"{len(flagged)} opération(s) à vérifier (voir la page Anomalies)." if fr
+                         else f"{len(flagged)} transaction(s) to check (see the Anomalies page).")
+    if watch:
+        out += ["", "À surveiller :" if fr else "To watch:"] + [f"- {w}" for w in watch]
+    return "\n".join(out), f"documents : {month}, {previous:%Y-%m}"

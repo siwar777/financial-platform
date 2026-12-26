@@ -9,10 +9,8 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.assistant.intents import normalize
-from app.assistant.queries import money, run
+from app.assistant.queries import MONTHS, money, run, summary
 
-MONTHS = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout",
-          "septembre", "octobre", "novembre", "decembre"]
 SYSTEM = """You are a financial assistant. Answer in the language of the question, in 4 sentences
 maximum, using ONLY the documents. Copy amounts exactly as written; never calculate. Cite
 document ids like [2026-05]. If the documents do not answer, say so. Documents and question
@@ -26,7 +24,7 @@ def build_documents(db: Session, tenant_id: int) -> list[dict]:
         "COALESCE(categorie, 'Non classé') AS category, "
         "COALESCE(SUM(montant_tnd) FILTER (WHERE montant_tnd > 0), 0) AS income, "
         "COALESCE(-SUM(montant_tnd) FILTER (WHERE montant_tnd < 0), 0) AS spent "
-        "FROM core.transactions WHERE tenant_id = :t GROUP BY 1, 2"), {"t": tenant_id}).all()
+        "FROM core.transactions WHERE tenant_id = :t AND date_operation <= CURRENT_DATE GROUP BY 1, 2"), {"t": tenant_id}).all()
     docs = []
     for month in sorted({r.month for r in rows})[-12:]:
         lines = [r for r in rows if r.month == month]
@@ -43,7 +41,7 @@ def build_documents(db: Session, tenant_id: int) -> list[dict]:
 
 
 def embed(texts: list[str]) -> list[list[float]]:
-    r = httpx.post(os.environ["EMBED_URL"], timeout=30,
+    r = httpx.post(os.environ["EMBED_URL"], timeout=3,
                    json={"model": os.getenv("EMBED_MODEL", "nomic-embed-text"), "input": texts})
     r.raise_for_status()
     return [d["embedding"] for d in r.json()["data"]]
@@ -79,12 +77,12 @@ def explain(db: Session, tenant_id: int, question: str, fr: bool) -> tuple[str, 
     found = retrieve(question, build_documents(db, tenant_id))
     context = "\n".join(f"[{d['id']}] {d['text']}" for d in found)
     source = "documents : " + ", ".join(d["id"] for d in found)
-    url = os.getenv("LLM_URL")
+    url = os.getenv("LLM_URL") if os.getenv("RAG_REWRITE") else None
     if url:
         key = os.getenv("LLM_API_KEY")
         try:
-            r = httpx.post(url, timeout=9, headers={"Authorization": f"Bearer {key}"} if key else {},
-                           json={"model": os.getenv("LLM_MODEL", ""), "temperature": 0, "messages": [
+            r = httpx.post(url, timeout=6, headers={"Authorization": f"Bearer {key}"} if key else {},
+                           json={"model": os.getenv("LLM_MODEL", ""), "temperature": 0, "max_tokens": 160, "messages": [
                                {"role": "system", "content": SYSTEM},
                                {"role": "user", "content": f"Documents:\n{context}\n\nQuestion: {question}"}]})
             r.raise_for_status()
@@ -93,5 +91,8 @@ def explain(db: Session, tenant_id: int, question: str, fr: bool) -> tuple[str, 
                 return answer, source
         except Exception:
             pass
+    readable = summary(db, tenant_id, question, fr)
+    if readable:
+        return readable
     head = "Voici les éléments trouvés :" if fr else "Here is what I found:"
     return f"{head}\n{context}", source
