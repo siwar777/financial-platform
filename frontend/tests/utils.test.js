@@ -4,6 +4,7 @@ import { canExport, homeFor, pagesFor, ROLES } from '../src/auth/roles';
 import { cell, toCsv } from '../src/utils/csv';
 import { periodRange } from '../src/utils/format';
 import { passwordProblem } from '../src/utils/password';
+import { riskLevel, worstRisk } from '../src/utils/risk';
 
 describe('CSV export', () => {
   it('neutralises spreadsheet formulas but keeps negative numbers', () => {
@@ -47,5 +48,21 @@ describe('validation and errors', () => {
   it('translates API errors', () => {
     expect(errorMessage(400, 'Missing required column(s): libelle')).toBe('Colonnes obligatoires absentes : libelle');
     expect(errorMessage(422, [{ loc: ['body', 'iban'] }])).toContain('iban');
+  });
+});
+
+describe('cash-strain risk', () => {
+  it('grades one horizon', () => {
+    expect(riskLevel({ balance: 500, low: 100 }).level).toBe('low');
+    expect(riskLevel({ balance: 500, low: -1 }).level).toBe('medium');
+    expect(riskLevel({ balance: -1, low: -100 }).level).toBe('high');
+  });
+  it('reports the worst horizon, earliest first', () => {
+    const worst = worstRisk([
+      { days: 30, balance: 10, low: 5 },
+      { days: 60, balance: 10, low: -5 },
+      { days: 90, balance: 10, low: -9 },
+    ]);
+    expect(worst).toMatchObject({ level: 'medium', days: 60 });
   });
 });
