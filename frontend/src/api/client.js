@@ -85,6 +85,8 @@ export const api = {
     return request('/imports/transactions', { method: 'POST', params: { account_id: accountId, dry_run: dryRun }, body });
   },
 
+  anomalies: (params, signal) => request('/anomalies', { params, signal }),
+
   ask: (question) => request('/assistant/ask', { method: 'POST', json: { question } }),
 
   users: () => request('/users'),
